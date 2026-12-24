@@ -11,23 +11,452 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* 平面図の高さ。スマホでは、図の下に「家具を置く」まで見える大きさにする */
+  --stage-height: clamp(272px, 38svh, 420px);
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
 #root {
   min-height: 100vh;
+}
+
+:focus-visible {
+  outline: 3px solid #285d50;
+  outline-offset: 2px;
+}
+
+@layer components {
+  .skip-link {
+    position: absolute;
+    left: 12px;
+    top: -80px;
+    z-index: 30;
+    display: grid;
+    min-height: 46px;
+    align-items: center;
+    border-radius: 4px;
+    background: #285d50;
+    padding: 0 16px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .skip-link:focus {
+    top: 8px;
+  }
+
+  /* ---------- 配置：スマホは図が先、広い画面は左に設定・右に図 ---------- */
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .panels {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .plan {
+    z-index: 10;
+    overflow: clip;
+    border: 1px solid #d6d3d1;
+    border-radius: 8px;
+    background: #fbfaf6;
+    box-shadow: theme("boxShadow.blueprint");
+  }
+
+  .plan-stage {
+    position: relative;
+    height: var(--stage-height);
+    overflow: hidden;
+    border-top: 1px solid #d6d3d1;
+    background: #dfe4dd;
+  }
+
+  .plan-hint {
+    pointer-events: none;
+    position: absolute;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.7;
+    color: #475569;
+  }
+
+  .plan-notice {
+    pointer-events: none;
+    position: absolute;
+    inset: auto 8px 8px;
+    display: flex;
+    max-width: 440px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-inline: auto;
+    border: 1px solid #d89b4c;
+    border-radius: 4px;
+    background: #fff7e8;
+    padding: 6px 12px;
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-line;
+    color: #7a4a1d;
+  }
+
+  .plan-notice .btn {
+    pointer-events: auto;
+  }
+
+  .card {
+    border: 1px solid #d6d3d1;
+    border-radius: 8px;
+    background: #fbfaf6;
+    padding: 12px;
+    box-shadow: theme("boxShadow.blueprint");
+  }
+
+  /* ---------- ボタン：標準（16px）と小（14px）。高さ・太さ・角丸はここだけで決める ---------- */
+  .btn {
+    display: inline-flex;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 0 16px;
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: #1f2937;
+  }
+
+  .btn-sm {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .btn-fill {
+    background: #337563;
+    color: #fff;
+  }
+
+  .btn-line {
+    border-color: #337563;
+    background: #fff;
+    color: #285d50;
+  }
+
+  .btn-danger {
+    border-color: #a9474c;
+    background: #fff;
+    color: #a9474c;
+  }
+
+  .btn-gray {
+    border-color: #a8a29e;
+    background: #fff;
+    color: #475569;
+  }
+
+  .tile {
+    display: grid;
+    min-height: 60px;
+    grid-template-columns: 32px 1fr;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #a8a29e;
+    border-radius: 4px;
+    background: #fff;
+    padding: 0 8px;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .btn,
+  .tile {
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease,
+      color 180ms ease,
+      transform 180ms ease;
+  }
+
+  .btn:active,
+  .tile:active {
+    transform: scale(0.97);
+    transition-duration: 60ms;
+  }
+
+  @media (hover: hover) {
+    .btn-fill:hover {
+      background: #285d50;
+    }
+
+    .btn-line:hover {
+      background: #337563;
+      color: #fff;
+    }
+
+    .btn-danger:hover {
+      background: #a9474c;
+      color: #fff;
+    }
+
+    .btn-gray:hover {
+      border-color: #1f2937;
+      color: #1f2937;
+    }
+
+    .tile:hover {
+      border-color: #337563;
+      box-shadow: 0 4px 12px rgb(31 41 55 / 0.14);
+    }
+  }
+
+  /* 選ぶ札（部屋の形・家具の形） */
+  .choices {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 4px;
+    border: 1px solid #a8a29e;
+    border-radius: 4px;
+    background: #fff;
+    padding: 4px;
+  }
+
+  .choices .btn {
+    padding: 0 8px;
+    color: #475569;
+  }
+
+  .choices .btn[aria-pressed="true"] {
+    border-color: #337563;
+    background: #e7f0eb;
+    color: #285d50;
+  }
+
+  /* ---------- 入力 ---------- */
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    border: 1px solid #8a837b;
+    border-radius: 4px;
+    background: #fff;
+    padding: 0 12px;
+    font-size: 16px;
+    font-weight: 400;
+    color: #1f2937;
+  }
+
+  select.field {
+    appearance: none;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      right 10px center / 18px no-repeat;
+    padding-right: 36px;
+    text-overflow: ellipsis;
+  }
+
+  .field:disabled {
+    border-color: #d6d3d1;
+    background: #f1f0ea;
+    color: #57534e;
+  }
+
+  .field[aria-invalid="true"] {
+    border-color: #a9474c;
+    outline-color: #a9474c;
+  }
+
+  /* 見た目は 22px のまま、押せる広さを 44px 以上にする */
+  .check {
+    flex: none;
+    width: 44px;
+    height: 46px;
+    margin: 0;
+    cursor: pointer;
+    appearance: none;
+    border-radius: 4px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect x='1' y='1' width='20' height='20' rx='3' fill='%23fff' stroke='%2357534e' stroke-width='1.5'/%3E%3C/svg%3E")
+      center / 22px no-repeat;
+    transition: transform 180ms ease;
+  }
+
+  .check:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Crect x='1' y='1' width='20' height='20' rx='3' fill='%23337563' stroke='%23337563' stroke-width='1.5'/%3E%3Cpath d='m5.5 11.4 3.8 3.8 7.4-8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+
+  .check:active {
+    transform: scale(0.9);
+  }
+
+  .check:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  .note {
+    font-size: 15px;
+    line-height: 1.7;
+    color: #475569;
+  }
+
+  .warning {
+    border: 1px solid #d89b4c;
+    border-radius: 4px;
+    background: #fff7e8;
+    padding: 8px 12px;
+    font-size: 15px;
+    line-height: 1.7;
+    color: #7a4a1d;
+  }
+
+  /* ---------- 開け閉め ---------- */
+  .fold {
+    display: grid;
+    visibility: hidden;
+    grid-template-rows: 0fr;
+    transition:
+      grid-template-rows 240ms ease,
+      visibility 240ms;
+  }
+
+  .fold[data-open="true"] {
+    visibility: visible;
+    grid-template-rows: 1fr;
+  }
+
+  .fold > div {
+    min-height: 0;
+    overflow: clip;
+    /* 選んだときの枠が切れないように */
+    overflow-clip-margin: 6px;
+  }
+
+  .fold-mark {
+    flex: none;
+    transition: rotate 240ms ease;
+  }
+
+  [aria-expanded="true"] > .fold-mark {
+    rotate: 90deg;
+  }
+
+  /* ---------- 確認の窓 ---------- */
+  .dialog {
+    width: min(28rem, calc(100vw - 24px));
+    margin: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #d6d3d1;
+    border-radius: 8px;
+    background: #fbfaf6;
+    padding: 20px;
+    color: #1f2937;
+  }
+
+  .dialog[open] {
+    animation: dialog-in 200ms ease-out;
+  }
+
+  .dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgb(15 23 42 / 0.45);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* スマホでも、下の設定を直しながら図を見られるように、図を上に残す（横向きなど低い画面では残さない） */
+@media (min-height: 600px) {
+  html {
+    scroll-padding-top: calc(var(--stage-height) + 80px);
+  }
+
+  .plan {
+    position: sticky;
+    top: 0;
+  }
+}
+
+/* 図が上に残らない画面では、知らせを画面の下に出す（下の部屋一覧で消したときも、「元に戻す」が見えるように） */
+@media (max-height: 599.98px) and (max-width: 699.98px) {
+  .plan-notice {
+    position: fixed;
+    z-index: 10;
+  }
+}
+
+/* 横向きのスマホも、ここから横に並べる */
+@media (min-width: 700px) {
+  :root {
+    --stage-height: max(240px, min(100svh - 200px, 52vw));
+  }
+
+  html {
+    scroll-padding-top: 16px;
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 330px minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .plan {
+    position: sticky;
+    top: 16px;
+    grid-area: 1 / 2;
+    align-self: start;
+  }
+
+  .panels {
+    grid-area: 1 / 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

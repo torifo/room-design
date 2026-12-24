@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       boxShadow: {
-        blueprint: "0 18px 55px rgba(31, 41, 55, 0.16)",
+        blueprint: "0 1px 2px rgba(31, 41, 55, 0.06), 0 8px 24px rgba(31, 41, 55, 0.08)",
       },
     },
   },
